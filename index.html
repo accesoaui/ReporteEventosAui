@@ -916,6 +916,35 @@
           <div class="cat-label">Evento<br>Interno AUI</div>
         </div>
       </div>
+      <div id="merakia-wifi-banner" style="margin-top:16px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(14,116,144,0.22),rgba(15,23,42,0.85));border:1px solid rgba(45,212,191,0.42);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="text-align:left;min-width:190px;flex:1;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:15px;font-weight:800;color:#f8fafc;">📶 MerakIA WiFi</span>
+            <span id="merakia-wifi-ver" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0ea5e9;color:#082f49;">v1.0.6</span>
+            <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(251,191,36,0.45);">💻 SOLO PC (WINDOWS)</span>
+          </div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.35;">
+            App de relevamiento Wi-Fi · <strong style="color:#fcd34d;">Exclusivo para PC Windows</strong> (no funciona en celulares ni otros sistemas).
+          </div>
+        </div>
+        <a id="merakia-wifi-dl" href="https://github.com/accesoaui/ReporteEventosAui/releases/latest/download/MerakIA-WiFi-Windows.exe" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:9px;background:linear-gradient(180deg,#0f766e,#115e59);border:1px solid #2dd4bf;color:#fff;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px rgba(45,212,191,0.25);">
+          ⬇ Descargar última versión (Solo PC)
+        </a>
+      </div>
+      <script>
+        (function(){
+          fetch('https://api.github.com/repos/accesoaui/ReporteEventosAui/releases/latest')
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(rel){
+              if (!rel || !rel.tag_name) return;
+              var vEl = document.getElementById('merakia-wifi-ver');
+              if (vEl) vEl.textContent = rel.tag_name;
+              var a = (rel.assets || []).find(function(x){ return /\.exe$/i.test(x.name); });
+              var dl = document.getElementById('merakia-wifi-dl');
+              if (dl && a && a.browser_download_url) dl.href = a.browser_download_url;
+            }).catch(function(){});
+        })();
+      </script>
       <div style="text-align:center;font-size:10px;color:#334155;margin-top:22px;font-weight:700;letter-spacing:0.5px;">by Merak.ia DevFK</div>
     </div>
 
@@ -3014,3 +3043,4 @@ const photoStore = {};
 </script>
 </body>
 </html>
+
