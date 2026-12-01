@@ -920,7 +920,7 @@
         <div style="text-align:left;min-width:190px;flex:1;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span style="font-size:15px;font-weight:800;color:#f8fafc;">📶 MerakIA WiFi</span>
-            <span id="merakia-wifi-ver" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0ea5e9;color:#082f49;">v1.0.6</span>
+            <span id="merakia-wifi-ver" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0ea5e9;color:#082f49;">v1.0.7</span>
             <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(251,191,36,0.45);">💻 SOLO PC (WINDOWS)</span>
           </div>
           <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.35;">
@@ -985,7 +985,7 @@
       <select id="sel-tipo-evento" style="display:none">
         <option value="Corte de Fibra">Corte de Fibra</option>
         <option value="NAP/Botella Sin Potencia" selected>NAP/Botella Sin Potencia</option>
-        <option value="NAP/Botella Potencia Elevada">NAP/Botella Potencia Elevada</option>
+        <option value="NAP/Botella Potencia Fuera de Rango">NAP/Botella Potencia Fuera de Rango</option>
         <option value="NAP Pedido Ampliación">NAP Pedido Ampliación</option>
         <option value="Edesal Sin Energía">Edesal Sin Energía</option>
         <option value="Municipalidad/Ente Sin Energía">Municipalidad/Ente Sin Energía</option>
@@ -1555,7 +1555,7 @@
         subtypes: [
           { value: 'Corte de Fibra',              icon: '📡', name: 'Corte de Fibra',           desc: 'Fibra óptica cortada / incidente de red', isNew: true },
           { value: 'NAP/Botella Sin Potencia',     icon: '🔋', name: 'NAP/Botella Sin Potencia',  desc: 'Nodo de acceso sin señal' },
-          { value: 'NAP/Botella Potencia Elevada', icon: '⚠️', name: 'NAP/Botella Potencia Elevada', desc: 'Potencia fuera de rango' },
+          { value: 'NAP/Botella Potencia Fuera de Rango', icon: '⚠️', name: 'NAP/Botella Potencia Fuera de Rango', desc: 'Potencia óptica fuera de rango normal' },
           { value: 'NAP Pedido Ampliación',        icon: '📦', name: 'NAP Pedido Ampliación',     desc: 'Solicitud de capacidad adicional', isNew: true },
         ]
       },
@@ -1777,7 +1777,7 @@
       if (val === 'Corte de Fibra') {
         if (secCorteFibra) secCorteFibra.classList.add('active');
         labelComentarios.textContent = 'OBSERVACIONES / DETALLES DEL CORTE:';
-      } else if (val === 'NAP/Botella Sin Potencia' || val === 'NAP/Botella Potencia Elevada' || val === 'NAP Pedido Ampliación') {
+      } else if (val === 'NAP/Botella Sin Potencia' || val === 'NAP/Botella Potencia Fuera de Rango' || val === 'NAP/Botella Potencia Elevada' || val === 'NAP Pedido Ampliación') {
         secNap.classList.add('active');
         labelComentarios.textContent = 'COMENTARIOS:';
       } else if (val === 'Torre Inestable') {
@@ -2222,13 +2222,13 @@ const photoStore = {};
             pillEl.style.background = 'linear-gradient(135deg, #dc2626, #b91c1c)';
             pillEl.style.color = '#ffffff';
           } else {
-            pillEl.textContent = eventoVal.toUpperCase();
+            pillEl.textContent = (eventoVal === 'NAP/Botella Potencia Elevada' ? 'NAP/BOTELLA POTENCIA FUERA DE RANGO' : eventoVal.toUpperCase());
             pillEl.style.background = '';
             pillEl.style.color = '';
           }
         }
 
-        const isNap = (eventoVal === 'NAP/Botella Sin Potencia' || eventoVal === 'NAP/Botella Potencia Elevada' || eventoVal === 'NAP Pedido Ampliación');
+        const isNap = (eventoVal === 'NAP/Botella Sin Potencia' || eventoVal === 'NAP/Botella Potencia Fuera de Rango' || eventoVal === 'NAP/Botella Potencia Elevada' || eventoVal === 'NAP Pedido Ampliación');
         const isCorte = (eventoVal === 'Corte de Fibra');
         const isShelter = (eventoVal === 'Shelter');
         const isNuevaInstalacion = (eventoVal === 'Informe de Nueva Instalación');
@@ -2919,7 +2919,7 @@ const photoStore = {};
         if (eventoVal === 'Corte de Fibra') baseName = 'Corte_Fibra_Optica_AUI';
         else if (eventoVal === 'NAP Pedido Ampliación') baseName = 'NAP_Pedido_Ampliacion_Accesos';
         else if (eventoVal === 'NAP/Botella Sin Potencia') baseName = 'NAP_Sin_Potencia_Accesos';
-        else if (eventoVal === 'NAP/Botella Potencia Elevada') baseName = 'NAP_Potencia_Elevada_Accesos';
+        else if (eventoVal === 'NAP/Botella Potencia Fuera de Rango' || eventoVal === 'NAP/Botella Potencia Elevada') baseName = 'NAP_Potencia_Fuera_de_Rango_Accesos';
         else if (eventoVal === 'Edesal Sin Energía') baseName = 'Edesal_Sin_Energia_Accesos';
         else if (eventoVal.includes('Riesgo Eléctrico')) baseName = 'Riesgo_Electrico_Edesal';
         else if (eventoVal === 'Municipalidad/Ente Sin Energía') baseName = 'Municipalidad_Sin_Energia_Accesos';

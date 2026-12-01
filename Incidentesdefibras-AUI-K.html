@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
@@ -332,11 +332,25 @@
             <p style="font-size:0.75rem; margin-top:12px; color:#b91c1c; font-weight:600;">* Las fotos se optimizan automáticamente para que el reporte sea rápido y compatible con WhatsApp, correo y almacenamiento local.</p>
         </div>
 
-        <button type="button" class="btn btn-submit" onclick="guardarYExportar()">💾 Guardar / Compartir Reporte HTML</button>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:10px;">
+            <button type="button" class="btn btn-submit" style="margin:0;background:linear-gradient(135deg,#dc2626,#b91c1c);" onclick="guardarYExportar('pdf')">📄 Generar / Guardar Reporte PDF</button>
+            <button type="button" class="btn btn-submit" style="margin:0;" onclick="guardarYExportar('html')">💾 Guardar / Compartir Reporte HTML</button>
+        </div>
         <button type="button" class="btn btn-secondary" onclick="cargarDatosGuardados(false)">📂 Cargar último reporte guardado</button>
         <button type="button" class="btn btn-danger" onclick="limpiarFormulario()">🗑️ Limpiar formulario</button>
     </form>
 </div>
+
+<div id="printReportContainer" style="display:none;"></div>
+<style>
+@media print {
+    body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body > *:not(#printReportContainer) { display: none !important; }
+    #printReportContainer { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    #printReportContainer .reporte { box-shadow: none !important; border-radius: 0 !important; padding: 12px !important; max-width: 100% !important; }
+    #printReportContainer table, #printReportContainer .foto { page-break-inside: avoid; break-inside: avoid; }
+}
+</style>
 
 <div id="toast" class="toast"></div>
 
@@ -972,7 +986,7 @@
     }
     
     // ========== EXPORTAR Y COMPARTIR INTELIGENTE (ANDROID, IPHONE, PC) ==========
-    async function guardarYExportar() {
+    async function guardarYExportar(modo = 'html') {
         const coord = document.getElementById('coordinador').value.trim();
         const tec = document.getElementById('tecnicoNombre').value.trim();
         const dom = document.getElementById('domicilio').value.trim();
@@ -1002,35 +1016,31 @@
         }
         
         const tecSanitized = tec.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
-        const nombreArchivo = "reporte_corte_fo_" + tecSanitized + "_" + Date.now() + ".html";
+        const stamp = Date.now();
+        const nombreBase = "reporte_corte_fo_" + tecSanitized + "_" + stamp;
+        const nombreArchivo = nombreBase + ".html";
         const dropVal = (document.getElementById('dropDanados') || {}).value || '0';
 
-        const htmlContent = '<!DOCTYPE html>\n' +
-'<html lang="es">\n' +
-'<head>\n' +
-'<meta charset="UTF-8">\n' +
-'<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
-'<title>Reporte Corte FO - ' + tec + '</title>\n' +
-'<style>\n' +
-'    body{font-family:\'Segoe UI\',Arial,sans-serif;padding:20px;max-width:900px;margin:0 auto;background:#f5f5f5;color:#1a2c3e;}\n' +
-'    .reporte{background:white;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.08);}\n' +
-'    h1{color:#d93c1f;border-bottom:3px solid #0f5c8f;padding-bottom:10px;font-size:1.5rem;}\n' +
-'    h2{color:#0f5c8f;margin-top:20px;font-size:1.15rem;}\n' +
-'    .header-logos{display:flex;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}\n' +
-'    .logo{background:linear-gradient(135deg,#0b2b44,#0a3a5a);color:white;padding:8px 16px;border-radius:12px;text-align:center;}\n' +
-'    table{border-collapse:collapse;width:100%;margin:12px 0;background:white;}\n' +
-'    th,td{border:1px solid #ddd;padding:8px 10px;text-align:left;vertical-align:top;font-size:0.9rem;}\n' +
-'    th{background:#0f5c8f;color:white;}\n' +
-'    .foto{max-width:260px;margin:10px;border:1px solid #ddd;padding:8px;border-radius:12px;display:inline-block;background:#fafafa;text-align:center;}\n' +
-'    .foto img{max-width:100%;height:auto;max-height:180px;border-radius:8px;}\n' +
-'    .galeria{display:flex;flex-wrap:wrap;gap:15px;margin-top:15px;justify-content:center;}\n' +
-'    .footer{margin-top:25px;text-align:right;font-size:11px;color:#666;border-top:1px solid #ccc;padding-top:10px;}\n' +
-'    .badge{background:#d93c1f;color:white;padding:3px 10px;border-radius:20px;font-size:11px;display:inline-block;}\n' +
-'    .domicilio-destacado{background:#eef4ff;padding:10px 14px;border-radius:12px;margin:10px 0;font-size:0.95rem;border-left:4px solid #0f5c8f;}\n' +
-'</style>\n' +
-'</head>\n' +
-'<body>\n' +
-'<div class="reporte">\n' +
+        const innerReportStyles = '<style>\n' +
+'    .fo-rep-wrap{font-family:\'Segoe UI\',Arial,sans-serif;color:#1a2c3e;max-width:900px;margin:0 auto;}\n' +
+'    .fo-rep-wrap .reporte{background:white;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.08);}\n' +
+'    .fo-rep-wrap h1{color:#d93c1f;border-bottom:3px solid #0f5c8f;padding-bottom:10px;font-size:1.5rem;margin-top:0;}\n' +
+'    .fo-rep-wrap h2{color:#0f5c8f;margin-top:20px;font-size:1.15rem;}\n' +
+'    .fo-rep-wrap .header-logos{display:flex;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}\n' +
+'    .fo-rep-wrap .logo{background:linear-gradient(135deg,#0b2b44,#0a3a5a);color:white;padding:8px 16px;border-radius:12px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}\n' +
+'    .fo-rep-wrap table{border-collapse:collapse;width:100%;margin:12px 0;background:white;}\n' +
+'    .fo-rep-wrap th,.fo-rep-wrap td{border:1px solid #ddd;padding:8px 10px;text-align:left;vertical-align:top;font-size:0.9rem;}\n' +
+'    .fo-rep-wrap th{background:#0f5c8f;color:white;-webkit-print-color-adjust:exact;print-color-adjust:exact;}\n' +
+'    .fo-rep-wrap .foto{max-width:260px;margin:10px;border:1px solid #ddd;padding:8px;border-radius:12px;display:inline-block;background:#fafafa;text-align:center;}\n' +
+'    .fo-rep-wrap .foto img{max-width:100%;height:auto;max-height:180px;border-radius:8px;}\n' +
+'    .fo-rep-wrap .galeria{display:flex;flex-wrap:wrap;gap:15px;margin-top:15px;justify-content:center;}\n' +
+'    .fo-rep-wrap .footer{margin-top:25px;text-align:right;font-size:11px;color:#666;border-top:1px solid #ccc;padding-top:10px;}\n' +
+'    .fo-rep-wrap .badge{background:#d93c1f;color:white;padding:3px 10px;border-radius:20px;font-size:11px;display:inline-block;-webkit-print-color-adjust:exact;print-color-adjust:exact;}\n' +
+'    .fo-rep-wrap .domicilio-destacado{background:#eef4ff;padding:10px 14px;border-radius:12px;margin:10px 0;font-size:0.95rem;border-left:4px solid #0f5c8f;-webkit-print-color-adjust:exact;print-color-adjust:exact;}\n' +
+'    @media print { .no-print-btn { display: none !important; } body { background: #fff !important; padding: 0 !important; } .fo-rep-wrap .reporte { box-shadow: none !important; } }\n' +
+'</style>\n';
+
+        const reportBodyHtml = '<div class="fo-rep-wrap">\n<div class="reporte">\n' +
 '    <div class="header-logos">\n' +
 '        <div class="logo"><strong>AUI 4.0</strong><br><small>Autopista de la Información</small></div>\n' +
 '        <div class="logo"><strong>SAN LUIS</strong><br><small>La Provincia</small></div>\n' +
@@ -1078,7 +1088,33 @@
 '    </div>\n' : '') +
 '    \n' +
 '    <div class="footer">informe técnico - por ingeniería aui | Desarrollado By FKdev powered by Merak.ia</div>\n' +
-'</div>\n' +
+'</div>\n</div>';
+
+        if (modo === 'pdf') {
+            const printCont = document.getElementById('printReportContainer');
+            printCont.innerHTML = innerReportStyles + reportBodyHtml;
+            const prevTitle = document.title;
+            document.title = nombreBase;
+            mostrarToast("📄 Generando " + nombreBase + ".pdf...");
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => { document.title = prevTitle; }, 800);
+            }, 250);
+            return;
+        }
+
+        const htmlContent = '<!DOCTYPE html>\n' +
+'<html lang="es">\n' +
+'<head>\n' +
+'<meta charset="UTF-8">\n' +
+'<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+'<title>' + nombreBase + '</title>\n' +
+innerReportStyles +
+'<style>body{padding:20px;background:#f5f5f5;margin:0;}</style>\n' +
+'</head>\n' +
+'<body>\n' +
+'<div class="no-print-btn" style="max-width:900px;margin:0 auto 12px;text-align:right;"><button onclick="window.print()" style="background:#dc2626;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;">🖨 Guardar como PDF</button></div>\n' +
+reportBodyHtml +
 '</body>\n' +
 '</html>';
 
@@ -1127,3 +1163,4 @@
 </script>
 </body>
 </html>
+
