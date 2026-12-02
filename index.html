@@ -920,7 +920,7 @@
         <div style="text-align:left;min-width:190px;flex:1;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span style="font-size:15px;font-weight:800;color:#f8fafc;">📶 MerakIA WiFi</span>
-            <span id="merakia-wifi-ver" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0ea5e9;color:#082f49;">v1.0.7</span>
+            <span id="merakia-wifi-ver" style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:#0ea5e9;color:#082f49;">v1.0.8</span>
             <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(251,191,36,0.45);">💻 SOLO PC (WINDOWS)</span>
           </div>
           <div style="font-size:11px;color:#94a3b8;margin-top:4px;line-height:1.35;">
@@ -2913,42 +2913,52 @@ const photoStore = {};
           mailContainer.style.display = 'none';
         }
 
-        // Filename and Print
-        let reportCounter = parseInt(localStorage.getItem('aui_report_counter') || '1', 10);
-        let baseName = 'Reporte_Evento_Accesos';
-        if (eventoVal === 'Corte de Fibra') baseName = 'Corte_Fibra_Optica_AUI';
-        else if (eventoVal === 'NAP Pedido Ampliación') baseName = 'NAP_Pedido_Ampliacion_Accesos';
-        else if (eventoVal === 'NAP/Botella Sin Potencia') baseName = 'NAP_Sin_Potencia_Accesos';
-        else if (eventoVal === 'NAP/Botella Potencia Fuera de Rango' || eventoVal === 'NAP/Botella Potencia Elevada') baseName = 'NAP_Potencia_Fuera_de_Rango_Accesos';
-        else if (eventoVal === 'Edesal Sin Energía') baseName = 'Edesal_Sin_Energia_Accesos';
+        // Filename and Print: TipoProblema_[Localidad_]YYYY-MM-DD_HH-mm
+        const cleanFilePart = str => String(str || '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .replace(/^_+|_+$/g, '');
+        let baseName = 'Reporte_Evento';
+        if (eventoVal === 'Corte de Fibra') baseName = 'Corte_Fibra_Optica';
+        else if (eventoVal === 'NAP Pedido Ampliación') baseName = 'NAP_Pedido_Ampliacion';
+        else if (eventoVal === 'NAP/Botella Sin Potencia') baseName = 'NAP_Sin_Potencia';
+        else if (eventoVal === 'NAP/Botella Potencia Fuera de Rango' || eventoVal === 'NAP/Botella Potencia Elevada') baseName = 'NAP_Potencia_Fuera_de_Rango';
+        else if (eventoVal === 'Edesal Sin Energía') baseName = 'Edesal_Sin_Energia';
         else if (eventoVal.includes('Riesgo Eléctrico')) baseName = 'Riesgo_Electrico_Edesal';
-        else if (eventoVal === 'Municipalidad/Ente Sin Energía') baseName = 'Municipalidad_Sin_Energia_Accesos';
-        else if (eventoVal.includes('energización') || eventoVal.includes('energizacion')) baseName = 'Solicitud_Energizacion_Accesos';
-        else if (eventoVal.includes('Municipal') || eventoVal.includes('Ente')) baseName = 'Poste_Inestable_Municipal_Accesos';
-        else if (eventoVal.includes('Poste Inestable')) baseName = 'Poste_Inestable_Edesal_Accesos';
+        else if (eventoVal === 'Municipalidad/Ente Sin Energía') baseName = 'Municipalidad_Sin_Energia';
+        else if (eventoVal.includes('energización') || eventoVal.includes('energizacion')) baseName = 'Solicitud_Energizacion';
+        else if (eventoVal.includes('Municipal') || eventoVal.includes('Ente')) baseName = 'Poste_Inestable_Municipal';
+        else if (eventoVal.includes('Poste Inestable')) baseName = 'Poste_Inestable_Edesal';
+        else if (eventoVal.includes('Torre Inestable')) baseName = 'Torre_Inestable';
         else if (eventoVal === 'Shelter') {
-          const subtipo = (document.getElementById('sel-subtipo-shelter')?.value || 'Shelter').replace(/\s+/g, '_');
-          baseName = `Shelter_Accesos_${subtipo}`;
+          const subtipo = cleanFilePart(document.getElementById('sel-subtipo-shelter')?.value || 'Shelter') || 'Shelter';
+          baseName = `Shelter_${subtipo}`;
         } else if (eventoVal === 'Informe de Nueva Instalación') {
-          baseName = 'Informe_Nueva_Instalacion_Accesos';
+          baseName = 'Informe_Nueva_Instalacion';
         } else if (isMovilidad) {
-          const patClean = (document.getElementById('input-movilidad-patente')?.value || '').trim().replace(/[^a-zA-Z0-9]/g, '_') || 'PATENTE';
+          const patClean = cleanFilePart(document.getElementById('input-movilidad-patente')?.value) || 'PATENTE';
           const subMovVal = document.getElementById('sel-subtipo-movilidad')?.value || 'Movilidad';
           if (subMovVal.includes('cubiertas')) baseName = `Movilidad_Cubiertas_${patClean}`;
           else if (subMovVal.includes('Luces')) baseName = `Movilidad_Luces_${patClean}`;
           else if (subMovVal.includes('peaje')) baseName = `Movilidad_Peaje_${patClean}`;
           else baseName = `Movilidad_Problema_${patClean}`;
+        } else {
+          baseName = cleanFilePart(eventoVal) || 'Reporte_Evento';
         }
 
-        const pdfFileName = `${baseName}(${reportCounter})`;
+        const locClean = isMovilidad ? '' : cleanFilePart(document.getElementById('input-localidad')?.value);
+        const nowPdf = new Date();
+        const pad2 = n => String(n).padStart(2, '0');
+        const stampPdf = `${nowPdf.getFullYear()}-${pad2(nowPdf.getMonth() + 1)}-${pad2(nowPdf.getDate())}_${pad2(nowPdf.getHours())}-${pad2(nowPdf.getMinutes())}`;
+        const pdfFileName = [baseName, locClean, stampPdf].filter(Boolean).join('_');
+        const prevTitle = document.title;
         document.title = pdfFileName;
-        localStorage.setItem('aui_report_counter', (reportCounter + 1).toString());
 
         showNotification(`📄 Generando ${pdfFileName}.pdf...`);
         setTimeout(() => {
           window.print();
           setTimeout(() => {
-            document.title = `${baseName}(${reportCounter + 1})`;
+            document.title = prevTitle;
             mostrarPopupMesaDeAyuda();
           }, 600);
         }, 200);
